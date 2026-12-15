@@ -1,17 +1,17 @@
 # Sistema de Gestión y Reserva de Hoteles — Backend (Grupo 08)
 
-Backend REST desarrollado en **Spring Boot** para la asignatura de **Ingeniería de Software (Tarea T02.03)** — Universidad Politécnica Salesiana (UPS).
+Backend REST desarrollado en **Spring Boot 3.3.5** para la asignatura de **Ingeniería de Software (Tarea T02.03)** — Universidad Politécnica Salesiana (UPS).
 
 ---
 
-## 1. Integrantes y Distribución de Tareas
+## 1. Integrantes, Issues y Distribución de Tareas
 
-| Integrante | Rama | Módulo / Responsabilidades |
-|---|---|---|
-| **Auquilla Daniela** | `feature/habitaciones` | Configuración base Spring Boot, Swagger/OpenAPI, `ResponseRest`, `ErrorRest` y CRUD de `Habitacion`. |
-| **Salamea José** | `feature/clientes` | Entidad `Cliente`, `ClienteRepository`, `ClienteService`/`Impl` y `ClienteRestController` con validaciones. |
-| **Cárdenas Ángel** | `feature/reservas` | Entidad `Reserva` (relación Cliente-Habitación), lógica de disponibilidad de fechas, `ReservaService` y `ReservaRestController`. |
-| **Tixi José** | `feature/pagos-reportes` | Entidades `Factura` y `Pago`, reporte de ingresos, `GlobalExceptionHandler`, pruebas en Swagger y documentación `README.md`. |
+| Integrante | Usuario GitHub | Rama | Issue / PR | Módulo / Responsabilidades |
+|---|---|---|---|---|
+| **Auquilla Daniela** | `@dani5G` | `feature/habitaciones` | `#1` / PR `#6` | Entidad `Habitacion`, `HabitacionRepository`, `HabitacionService`/`Impl`, `HabitacionRestController`, gestión de estado físico y pruebas de integración. |
+| **Salamea José** | `@Daft4Less` | `feature/clientes` | `#2` / PR `#7` | Entidad `Cliente`, `ClienteRepository`, `ClienteService`/`Impl`, `ClienteRestController`, validaciones de documento/correo único y pruebas de integración. |
+| **Cárdenas Ángel** | `@Angel19823` | `feature/reservas` | `#3` / PR `#8` | Entidad `Reserva`, `ReservaRepository`, disponibilidad anti-overbooking, Soft Lock de 10 min, Check-In/Out, cancelaciones, No-Show y pruebas de integración. |
+| **Tixi José** | `@whosstixi19` | `feature/pagos-reportes` | `#4` / PR `#5` | Base Spring Boot + Swagger, `ResponseRest`/`ErrorRest`, entidades `Factura` y `Pago` (IVA + PCI-DSS), reportes de ingresos, `GlobalExceptionHandler`, pruebas y `README.md`. |
 
 ---
 
@@ -36,8 +36,8 @@ Los artefactos formales del proyecto se encuentran en la carpeta [`/docs`](./doc
 ### Requerimientos No Funcionales y Decisiones Arquitectónicas (SDD)
 
 - **Estilo arquitectónico:** Arquitectura en **3 Capas (N-Tier)** + **API REST** desacoplada (Presentación, Lógica de Negocio Spring Boot, Persistencia Relacional).
-- **Decisión 1 — Anti-Overbooking (RNF-01):** Bloqueo temporal (*Soft Lock* de 10 minutos) en estado `Pre-Reserva` respaldado por restricciones transaccionales.
-- **Decisión 2 — Máquinas de estado ortogonales:** Separación entre estado comercial de la reserva (`Pre-Reserva`, `Confirmada`, `En Hospedaje`, `Finalizada`, `Cancelada`, `No-Show`) y estado físico de la habitación (`Limpia`, `Sucia`, `En Mantenimiento`).
+- **Decisión 1 — Anti-Overbooking (RNF-01):** Bloqueo temporal (*Soft Lock* de 10 minutos) en estado `PRE_RESERVA` respaldado por consultas transaccionales de solapamiento.
+- **Decisión 2 — Máquinas de estado ortogonales:** Separación entre estado comercial de la reserva (`PRE_RESERVA`, `CONFIRMADA`, `EN_HOSPEDAJE`, `FINALIZADA`, `CANCELADA`, `NO_SHOW`) y estado físico de la habitación (`LIMPIA`, `SUCIA`, `EN_MANTENIMIENTO`).
 - **Seguridad PCI-DSS (RNF-03):** Nunca se almacenan números de tarjeta en la base de datos; solo se aceptan tokens o referencias de pasarela.
 - **Resiliencia On-Premise / LAN (RNF-02, RNF-04):** Operación local con tiempos de respuesta < 1.5 s en red interna.
 
@@ -48,29 +48,51 @@ Los artefactos formales del proyecto se encuentran en la carpeta [`/docs`](./doc
 El proyecto sigue el patrón en capas definido para la tarea (`controller` / `service` / `model` + `model/repository` / `response` / `exception`):
 
 ```text
-src/main/java/ec/edu/ups/hotel/
-├── HotelApplication.java
-├── controller/
-│   ├── FacturaRestController.java
-│   ├── PagoRestController.java
-│   └── ReporteRestController.java
-├── exception/
-│   └── GlobalExceptionHandler.java
-├── model/
-│   ├── Factura.java
-│   ├── Pago.java
-│   └── repository/
-│       ├── FacturaRepository.java
-│       └── PagoRepository.java
-├── response/
-│   ├── ErrorRest.java
-│   ├── ReportePagosResponse.java
-│   └── ResponseRest.java
-└── service/
-    ├── FacturaService.java
-    ├── FacturaServiceImpl.java
-    ├── PagoService.java
-    └── PagoServiceImpl.java
+src/
+├── main/java/ec/edu/ups/hotel/
+│   ├── HotelApplication.java
+│   ├── controller/
+│   │   ├── ClienteRestController.java
+│   │   ├── FacturaRestController.java
+│   │   ├── HabitacionRestController.java
+│   │   ├── PagoRestController.java
+│   │   ├── ReporteRestController.java
+│   │   └── ReservaRestController.java
+│   ├── exception/
+│   │   └── GlobalExceptionHandler.java
+│   ├── model/
+│   │   ├── Cliente.java
+│   │   ├── Factura.java
+│   │   ├── Habitacion.java
+│   │   ├── Pago.java
+│   │   ├── Reserva.java
+│   │   └── repository/
+│   │       ├── ClienteRepository.java
+│   │       ├── FacturaRepository.java
+│   │       ├── HabitacionRepository.java
+│   │       ├── PagoRepository.java
+│   │       └── ReservaRepository.java
+│   ├── response/
+│   │   ├── DisponibilidadReservaResponse.java
+│   │   ├── ErrorRest.java
+│   │   ├── ReportePagosResponse.java
+│   │   └── ResponseRest.java
+│   └── service/
+│       ├── ClienteService.java
+│       ├── ClienteServiceImpl.java
+│       ├── FacturaService.java
+│       ├── FacturaServiceImpl.java
+│       ├── HabitacionService.java
+│       ├── HabitacionServiceImpl.java
+│       ├── PagoService.java
+│       ├── PagoServiceImpl.java
+│       ├── ReservaService.java
+│       └── ReservaServiceImpl.java
+└── test/java/ec/edu/ups/hotel/
+    ├── ClienteIntegrationTest.java
+    ├── HabitacionIntegrationTest.java
+    ├── PagoFacturacionIntegrationTest.java
+    └── ReservaIntegrationTest.java
 ```
 
 ### Contrato estándar de respuesta
@@ -99,7 +121,7 @@ Todas las respuestas exitosas y de error (incluyendo excepciones capturadas por 
 - **Apache Maven 3.9+**
 - *(Opcional)* **PostgreSQL 15+** si se ejecuta con el perfil `postgres`
 
-### Ejecutar en modo desarrollo (H2 en memoria — recomendado para pruebas rápidas)
+### Ejecutar en modo desarrollo (H2 en memoria — recomendado para pruebas en Swagger)
 
 ```bash
 mvn spring-boot:run
@@ -118,7 +140,7 @@ mvn spring-boot:run -Dspring-boot.run.profiles=postgres
 
 Variables configurables en [`application-postgres.properties`](./src/main/resources/application-postgres.properties): `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`.
 
-### Ejecutar pruebas automatizadas
+### Ejecutar pruebas automatizadas (4 suites — 12 pruebas de integración)
 
 ```bash
 mvn test
@@ -126,11 +148,86 @@ mvn test
 
 ---
 
-## 5. Endpoints y Guía de Pruebas en Swagger
+## 5. Endpoints y Guía de Pruebas en Swagger (26 endpoints)
 
-Abrir http://localhost:8080/swagger-ui/index.html y probar en este orden:
+Abrir http://localhost:8080/swagger-ui/index.html y probar el flujo completo del hotel en este orden:
 
-### Facturación (`/api/v1/facturas`)
+### 5.1 Habitaciones (`/api/v1/habitaciones` — RF-05, RF-09)
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| `POST` | `/api/v1/habitaciones` | Crea una habitación (inicia en `LIMPIA` si no se envía `estadoFisico`). |
+| `GET` | `/api/v1/habitaciones` | Lista habitaciones con filtros opcionales `tipo` (`SIMPLE`, `DOBLE`, `SUITE`) y `capacidad`. |
+| `GET` | `/api/v1/habitaciones/{id}` | Consulta una habitación por ID. |
+| `GET` | `/api/v1/habitaciones/estado/{estadoFisico}` | Lista habitaciones por estado físico (`LIMPIA`, `SUCIA`, `EN_MANTENIMIENTO`). |
+| `PUT` | `/api/v1/habitaciones/{id}` | Actualiza una habitación existente. |
+| `PATCH` | `/api/v1/habitaciones/{id}/estado` | Cambia el estado físico (`estadoFisico` como query param). |
+| `DELETE` | `/api/v1/habitaciones/{id}` | Elimina una habitación por ID. |
+
+**Ejemplo `POST /api/v1/habitaciones` (201 Created):**
+```json
+{
+  "numero": "101",
+  "tipo": "DOBLE",
+  "capacidad": 2,
+  "precioPorNoche": 80.00,
+  "descripcion": "Vista al jardín, cama matrimonial"
+}
+```
+
+### 5.2 Clientes (`/api/v1/clientes` — RF-03)
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| `POST` | `/api/v1/clientes` | Registra un huésped validando formato y unicidad de documento y correo. |
+| `GET` | `/api/v1/clientes` | Lista clientes o filtra por nombre/apellido con `?q=`. |
+| `GET` | `/api/v1/clientes/{id}` | Consulta un cliente por ID. |
+| `GET` | `/api/v1/clientes/documento/{numeroDocumento}` | Busca un cliente por cédula, pasaporte o RUC. |
+| `PUT` | `/api/v1/clientes/{id}` | Actualiza los datos de un huésped. |
+| `DELETE` | `/api/v1/clientes/{id}` | Elimina un cliente por ID. |
+
+**Ejemplo `POST /api/v1/clientes` (201 Created):**
+```json
+{
+  "tipoDocumento": "CEDULA",
+  "numeroDocumento": "0102030405",
+  "nombres": "María José",
+  "apellidos": "López Gómez",
+  "email": "maria.lopez@ups.edu.ec",
+  "telefono": "0991234567",
+  "procedencia": "Cuenca, Ecuador"
+}
+```
+
+### 5.3 Reservas (`/api/v1/reservas` — RF-04 a RF-10, RNF-01)
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| `GET` | `/api/v1/reservas/disponibilidad` | Evalúa disponibilidad anti-overbooking (`checkIn`, `checkOut`, opcional `habitacionId`). |
+| `POST` | `/api/v1/reservas` | Crea una `PRE_RESERVA` con bloqueo temporal (Soft Lock de 10 minutos). |
+| `GET` | `/api/v1/reservas` | Lista reservas con filtro opcional `?estado=`. |
+| `GET` | `/api/v1/reservas/{id}` | Consulta una reserva por ID. |
+| `GET` | `/api/v1/reservas/codigo/{codigoReserva}` | Consulta una reserva por código único. |
+| `GET` | `/api/v1/reservas/cliente/{clienteId}` | Historial cronológico de reservas de un cliente (RF-04). |
+| `PATCH` | `/api/v1/reservas/{id}/confirmar` | Pasa de `PRE_RESERVA` a `CONFIRMADA` si el Soft Lock sigue vigente. |
+| `PATCH` | `/api/v1/reservas/{id}/check-in` | Registra Check-In (`EN_HOSPEDAJE`) exigiendo habitación `LIMPIA`. |
+| `PATCH` | `/api/v1/reservas/{id}/check-out` | Registra Check-Out (`FINALIZADA`). |
+| `PATCH` | `/api/v1/reservas/{id}/cancelar` | Cancela antes de la fecha de llegada liberando las fechas. |
+| `PATCH` | `/api/v1/reservas/{id}/no-show` | Marca como `NO_SHOW` una reserva confirmada sin Check-In. |
+| `POST` | `/api/v1/reservas/expirar-bloqueos` | Libera automáticamente pre-reservas cuyo Soft Lock expiró. |
+
+**Ejemplo `POST /api/v1/reservas` (201 Created):**
+```json
+{
+  "clienteId": 1,
+  "habitacionId": 1,
+  "fechaCheckIn": "2026-12-20",
+  "fechaCheckOut": "2026-12-22",
+  "montoTotal": 160.00
+}
+```
+
+### 5.4 Facturación (`/api/v1/facturas` — RF-12)
 
 | Método | Ruta | Descripción |
 |---|---|---|
@@ -145,13 +242,13 @@ Abrir http://localhost:8080/swagger-ui/index.html y probar en este orden:
 {
   "reservaId": 1,
   "noches": 2,
-  "detalle": "Habitación Doble - 2 noches",
-  "subtotal": 100.00
+  "detalle": "Habitación 101 Doble - 2 noches",
+  "subtotal": 160.00
 }
 ```
-Resultado esperado: `iva = 15.00`, `total = 115.00`, `estado = "EMITIDA"`, `numeroComprobante` autogenerado.
+Resultado esperado: `iva = 24.00`, `total = 184.00`, `estado = "EMITIDA"`, `numeroComprobante` autogenerado.
 
-### Pagos (`/api/v1/pagos`)
+### 5.5 Pagos (`/api/v1/pagos` — RF-11, RNF-03)
 
 | Método | Ruta | Descripción |
 |---|---|---|
@@ -165,20 +262,20 @@ Resultado esperado: `iva = 15.00`, `total = 115.00`, `estado = "EMITIDA"`, `nume
 {
   "factura": { "id": 1 },
   "metodoPago": "TARJETA",
-  "monto": 115.00,
+  "monto": 184.00,
   "referencia": "TOK-PASARELA-987654"
 }
 ```
 
 **Prueba de validación PCI-DSS (400 Bad Request):** enviar `"referencia": "4111-1111-1111-1111"` es rechazado para impedir almacenar datos reales de tarjeta (RNF-03).
 
-### Reportes (`/api/v1/reportes`)
+### 5.6 Reportes (`/api/v1/reportes` — RF-15)
 
 | Método | Ruta | Descripción |
 |---|---|---|
 | `GET` | `/api/v1/reportes/pagos?desde=2026-12-01&hasta=2026-12-31` | Consolida facturas por estado, pagos aprobados/rechazados e ingresos agrupados por método de pago. |
 
-### Prueba del Manejo Global de Excepciones (`GlobalExceptionHandler`)
+### 5.7 Prueba del Manejo Global de Excepciones (`GlobalExceptionHandler`)
 
 - Enviar `GET /api/v1/facturas/abc` → retorna `400 Bad Request` con `ResponseRest` y `ErrorRest` indicando `campo: "id"`.
 - Enviar JSON mal formado en `POST /api/v1/pagos` → retorna `400 Bad Request` con `campo: "body"`.
@@ -187,10 +284,7 @@ Resultado esperado: `iva = 15.00`, `total = 115.00`, `estado = "EMITIDA"`, `nume
 
 ## 6. Flujo de Trabajo Git (Issues y Pull Requests)
 
-1. Crear/asignar un **Issue** por módulo en GitHub.
-2. Crear la rama asignada desde `main`:
-   ```bash
-   git checkout -b feature/<modulo>
-   ```
-3. Realizar commits descriptivos referenciando el Issue (ej. `feat(pagos): implementar entidad Pago y validaciones PCI-DSS (#4)`).
-4. Subir la rama y abrir un **Pull Request** hacia `main` para revisión del equipo.
+1. Crear y asignar un **Issue** por módulo en GitHub (`#1` a `#4`).
+2. Crear la rama asignada desde `main` (`feature/habitaciones`, `feature/clientes`, `feature/reservas`, `feature/pagos-reportes`).
+3. Realizar commits atómicos referenciando el Issue correspondiente.
+4. Abrir un **Pull Request** hacia `main` con `Closes #N` y fusionar mediante **Merge Commit** para conservar la trazabilidad completa de los 4 integrantes.
