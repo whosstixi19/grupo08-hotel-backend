@@ -158,6 +158,13 @@ class ReservaServiceImplTest {
                 .extracting(ErrorRest::getCampo)
                 .containsExactlyInAnyOrder("fechaCheckIn", "fechaCheckOut");
 
+        Reserva mismasFechas = crearReservaBase(null, 1L, 101L, LocalDate.now().plusDays(2), LocalDate.now().plusDays(2), null);
+        ResponseRest<Reserva> resMismasFechas = reservaService.crearPreReserva(mismasFechas);
+        assertThat(resMismasFechas.getData()).isEmpty();
+        assertThat(resMismasFechas.getErrors()).hasSize(1);
+        assertThat(resMismasFechas.getErrors().get(0).getCodigo()).isEqualTo(400);
+        assertThat(resMismasFechas.getErrors().get(0).getCampo()).isEqualTo("fechaCheckOut");
+
         verify(reservaRepository, never()).save(any());
     }
 
@@ -334,6 +341,11 @@ class ReservaServiceImplTest {
         ResponseRest<Reserva> habSucia = reservaService.registrarCheckIn(1L, "SUCIA");
         assertThat(habSucia.getErrors().get(0).getCodigo()).isEqualTo(409);
         assertThat(habSucia.getErrors().get(0).getCampo()).isEqualTo("estadoFisicoHabitacion");
+
+        ResponseRest<Reserva> habMantenimiento = reservaService.registrarCheckIn(1L, "EN_MANTENIMIENTO");
+        assertThat(habMantenimiento.getErrors().get(0).getCodigo()).isEqualTo(409);
+        assertThat(habMantenimiento.getErrors().get(0).getCampo()).isEqualTo("estadoFisicoHabitacion");
+        verify(reservaRepository, never()).save(any());
 
         // Check-In exitoso con habitación LIMPIA -> EN_HOSPEDAJE
         ResponseRest<Reserva> okIn = reservaService.registrarCheckIn(1L, " limpia ");
