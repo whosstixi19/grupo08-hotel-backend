@@ -1,6 +1,6 @@
 # Sistema de Gestión y Reserva de Hoteles — Backend (Grupo 08)
 
-Backend REST desarrollado en **Spring Boot 3.3.5** para la asignatura de **Ingeniería de Software (Tarea T02.03)** — Universidad Politécnica Salesiana (UPS).
+Backend REST desarrollado en **Spring Boot 3.3.5** para la asignatura de **Ingeniería de Software (Tareas T02.03 y T02.04 — Backend REST, Pruebas Unitarias y Cobertura de Código)** — Universidad Politécnica Salesiana (UPS).
 
 ---
 
@@ -12,6 +12,15 @@ Backend REST desarrollado en **Spring Boot 3.3.5** para la asignatura de **Ingen
 | **Salamea José** | `@Daft4Less` | `feature/clientes` | `#2` / PR `#7` | Entidad `Cliente`, `ClienteRepository`, `ClienteService`/`Impl`, `ClienteRestController`, validaciones de documento/correo único y pruebas de integración. |
 | **Cárdenas Ángel** | `@Angel19823` | `feature/reservas` | `#3` / PR `#8` | Entidad `Reserva`, `ReservaRepository`, disponibilidad anti-overbooking, Soft Lock de 10 min, Check-In/Out, cancelaciones, No-Show y pruebas de integración. |
 | **Tixi José** | `@whosstixi19` | `feature/pagos-reportes` | `#4` / PR `#5` | Base Spring Boot + Swagger, `ResponseRest`/`ErrorRest`, entidades `Factura` y `Pago` (IVA + PCI-DSS), reportes de ingresos, `GlobalExceptionHandler`, pruebas y `README.md`. |
+
+### Distribución de Pruebas Unitarias y Cobertura (T02.04)
+
+| Integrante | Usuario GitHub | Rama | PR | Clases de Prueba / Configuración | `@Test` |
+|---|---|---|---|---|---:|
+| **Auquilla Daniela** | `@dani5G` | `test/habitaciones` | PR `#11` | Configuración de **JaCoCo (`0.8.12`, mínimo 60 % en métodos)** en `pom.xml`, `HabitacionServiceImplTest`, `HabitacionRestControllerTest`. | 22 |
+| **Salamea José** | `@Daft4Less` | `test/clientes` | PR `#13` | `ClienteServiceImplTest` (validaciones, normalización, unicidad de documento/correo) y `ClienteRestControllerTest`. | 28 |
+| **Cárdenas Ángel** | `@Angel19823` | `test/reservas` | PR `#15` | `ReservaServiceImplTest` (disponibilidad, anti-overbooking, Soft Lock 10 min, Check-In/Out, cancelación, No-Show) y `ReservaRestControllerTest`. | 16 |
+| **Tixi José** | `@whosstixi19` | `test/facturacion-pagos` | PR `#10` | `FacturaServiceImplTest` (IVA, totales, anulación) y `PagoServiceImplTest` (pagos totales/parciales, PCI-DSS, reportes). | 19 |
 
 ---
 
@@ -92,7 +101,17 @@ src/
     ├── ClienteIntegrationTest.java
     ├── HabitacionIntegrationTest.java
     ├── PagoFacturacionIntegrationTest.java
-    └── ReservaIntegrationTest.java
+    ├── ReservaIntegrationTest.java
+    ├── controller/
+    │   ├── ClienteRestControllerTest.java
+    │   ├── HabitacionRestControllerTest.java
+    │   └── ReservaRestControllerTest.java
+    └── service/
+        ├── ClienteServiceImplTest.java
+        ├── FacturaServiceImplTest.java
+        ├── HabitacionServiceImplTest.java
+        ├── PagoServiceImplTest.java
+        └── ReservaServiceImplTest.java
 ```
 
 ### Contrato estándar de respuesta
@@ -140,11 +159,22 @@ mvn spring-boot:run -Dspring-boot.run.profiles=postgres
 
 Variables configurables en [`application-postgres.properties`](./src/main/resources/application-postgres.properties): `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`.
 
-### Ejecutar pruebas automatizadas (4 suites — 12 pruebas de integración)
+### Ejecutar pruebas automatizadas y reporte de cobertura JaCoCo (12 suites — 97 pruebas)
+
+El proyecto incluye **8 suites de pruebas unitarias puras (85 `@Test`)** implementadas con **JUnit 5**, **Mockito 5** y **AssertJ** (sin levantar contexto Spring ni BD real), además de **4 suites de integración (12 `@Test`)** con `@SpringBootTest` y `MockMvc`:
 
 ```bash
+# Ejecutar todas las pruebas unitarias e integración
 mvn test
+
+# Ejecutar pruebas, generar reporte JaCoCo y verificar cobertura mínima >= 60% en métodos (METHOD)
+mvn clean verify
 ```
+
+El reporte interactivo de cobertura se genera en:
+- `target/site/jacoco/index.html`
+
+> **Nota técnica (Mockito 5 vs. PowerMock):** El proyecto usa **Java 17**, **Spring Boot 3.3.5** y **JUnit 5**. Dado que PowerMock (2.0.9) no es compatible con JUnit 5 ni Java 17+, las pruebas unitarias utilizan **Mockito 5** (incluido en `spring-boot-starter-test`), que soporta de forma nativa `Mockito.mockStatic(...)` y `Mockito.mockConstruction(...)` junto con aserciones expresivas de **AssertJ**.
 
 ---
 
@@ -285,6 +315,8 @@ Resultado esperado: `iva = 24.00`, `total = 184.00`, `estado = "EMITIDA"`, `nume
 ## 6. Flujo de Trabajo Git (Issues y Pull Requests)
 
 1. Crear y asignar un **Issue** por módulo en GitHub (`#1` a `#4`).
-2. Crear la rama asignada desde `main` (`feature/habitaciones`, `feature/clientes`, `feature/reservas`, `feature/pagos-reportes`).
+2. Crear la rama asignada desde `main`:
+   - **T02.03 (Backend):** `feature/habitaciones`, `feature/clientes`, `feature/reservas`, `feature/pagos-reportes` (PRs `#5` a `#8`).
+   - **T02.04 (Pruebas unitarias y JaCoCo):** `test/habitaciones`, `test/clientes`, `test/reservas`, `test/facturacion-pagos` (PRs `#10`, `#11`, `#13` y `#15`).
 3. Realizar commits atómicos referenciando el Issue correspondiente.
 4. Abrir un **Pull Request** hacia `main` con `Closes #N` y fusionar mediante **Merge Commit** para conservar la trazabilidad completa de los 4 integrantes.
